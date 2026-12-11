@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { publicApi } from '../../services/apiClient';
 import { useLanguage } from '../../hooks/useLanguage';
 import { pickLocalized } from '../../utils/translations';
@@ -11,7 +11,7 @@ export default function SchedulePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadSchedules = async () => {
+  const loadSchedules = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -22,11 +22,27 @@ export default function SchedulePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [city, shahiOnly, t.errorLoad]);
 
   useEffect(() => {
-    loadSchedules();
-  }, [city, shahiOnly]);
+    let active = true;
+    publicApi
+      .getSchedules({ city, shahiOnly })
+      .then((data) => {
+        if (!active) return;
+        setSchedules(data);
+        setError('');
+      })
+      .catch(() => {
+        if (active) setError(t.errorLoad);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [city, shahiOnly, t.errorLoad]);
 
   const cityLabel = (value) => {
     if (value === 'NASHIK') return t.nashik;

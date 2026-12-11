@@ -44,59 +44,63 @@ export default function AdminDashboardPage() {
   const [staffRole, setStaffRole] = useState('STAFF_POLICE');
   const [staffCity, setStaffCity] = useState('NASHIK');
 
-  const loadOverview = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await adminApi.getCommandSummary();
-      setSummary(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadGhats = async () => {
-    try {
-      const data = await publicApi.getGhats();
-      setGhats(data);
-      const map = {};
-      data.forEach((g) => {
-        map[g.code] = { crowdLevel: g.crowdLevel, open: g.open };
-      });
-      setGhatEdits(map);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const loadAdminAdvisories = async () => {
-    if (!isAdmin) return;
-    try {
-      const data = await adminApi.getAllAdvisories();
-      setAdvisories(data);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const loadUsers = async () => {
-    if (!isAdmin) return;
-    try {
-      const data = await adminApi.getUsers();
-      setUsers(data);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
   useEffect(() => {
     if (!isStaffOrAdmin) return;
-    if (tab === 'overview') loadOverview();
-    if (tab === 'ghats' && canControlGhats) loadGhats();
-    if (tab === 'advisories' && isAdmin) loadAdminAdvisories();
-    if (tab === 'users' && isAdmin) loadUsers();
+    let active = true;
+
+    if (tab === 'overview') {
+      adminApi
+        .getCommandSummary()
+        .then((data) => {
+          if (active) {
+            setSummary(data);
+            setError('');
+          }
+        })
+        .catch((err) => {
+          if (active) setError(err.message);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    } else if (tab === 'ghats' && canControlGhats) {
+      publicApi
+        .getGhats()
+        .then((data) => {
+          if (!active) return;
+          setGhats(data);
+          const map = {};
+          data.forEach((g) => {
+            map[g.code] = { crowdLevel: g.crowdLevel, open: g.open };
+          });
+          setGhatEdits(map);
+        })
+        .catch((err) => {
+          if (active) setError(err.message);
+        });
+    } else if (tab === 'advisories' && isAdmin) {
+      adminApi
+        .getAllAdvisories()
+        .then((data) => {
+          if (active) setAdvisories(data);
+        })
+        .catch((err) => {
+          if (active) setError(err.message);
+        });
+    } else if (tab === 'users' && isAdmin) {
+      adminApi
+        .getUsers()
+        .then((data) => {
+          if (active) setUsers(data);
+        })
+        .catch((err) => {
+          if (active) setError(err.message);
+        });
+    }
+
+    return () => {
+      active = false;
+    };
   }, [tab, isStaffOrAdmin, isAdmin, canControlGhats]);
 
   if (!user || !isStaffOrAdmin) {

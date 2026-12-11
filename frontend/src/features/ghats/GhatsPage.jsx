@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { publicApi } from '../../services/apiClient';
 import { useLanguage } from '../../hooks/useLanguage';
 import { pickLocalized } from '../../utils/translations';
 
+const VALID_CITIES = new Set(['ALL', 'NASHIK', 'TRIMBAKESHWAR']);
+
 export default function GhatsPage() {
   const { lang, t } = useLanguage();
-  const [city, setCity] = useState('ALL');
+  const [searchParams] = useSearchParams();
+  const initialCityParam = (searchParams.get('city') || 'ALL').toUpperCase();
+  const [city, setCity] = useState(VALID_CITIES.has(initialCityParam) ? initialCityParam : 'ALL');
   const [crowdLevel, setCrowdLevel] = useState('ALL');
   const [openOnly, setOpenOnly] = useState(false);
   const [search, setSearch] = useState('');
@@ -13,7 +18,7 @@ export default function GhatsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadGhats = async () => {
+  const loadGhats = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -24,11 +29,27 @@ export default function GhatsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [city, crowdLevel, openOnly, t.errorLoad]);
 
   useEffect(() => {
-    loadGhats();
-  }, [city, crowdLevel, openOnly]);
+    let active = true;
+    publicApi
+      .getGhats({ city, crowdLevel, openOnly })
+      .then((data) => {
+        if (!active) return;
+        setGhats(data);
+        setError('');
+      })
+      .catch(() => {
+        if (active) setError(t.errorLoad);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [city, crowdLevel, openOnly, t.errorLoad]);
 
   const filteredGhats = ghats.filter((g) => {
     if (!search.trim()) return true;

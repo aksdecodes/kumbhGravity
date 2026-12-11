@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { accommodationApi } from '../../services/apiClient';
 import { useAuth } from '../../hooks/useAuth';
 import { useLanguage } from '../../hooks/useLanguage';
@@ -21,26 +21,46 @@ export default function AccommodationPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadStays = async () => {
+  const applyStaysData = (data) => {
+    setStays(data);
+    const map = {};
+    data.forEach((s) => {
+      map[s.code] = { availableSpots: s.availableSpots, open: s.open };
+    });
+    setEdits(map);
+  };
+
+  const loadStays = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const data = await accommodationApi.getStays({ city, stayType, openOnly, q });
-      setStays(data);
-      const map = {};
-      data.forEach((s) => {
-        map[s.code] = { availableSpots: s.availableSpots, open: s.open };
-      });
-      setEdits(map);
+      applyStaysData(data);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  };
+  }, [city, stayType, openOnly, q]);
 
   useEffect(() => {
-    loadStays();
+    let active = true;
+    accommodationApi
+      .getStays({ city, stayType, openOnly })
+      .then((data) => {
+        if (!active) return;
+        applyStaysData(data);
+        setError('');
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [city, stayType, openOnly]);
 
   const handleSave = async (code) => {

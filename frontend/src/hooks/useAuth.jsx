@@ -12,7 +12,6 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const token = getStoredToken();
     if (!token) {
-      setLoading(false);
       return;
     }
     authApi

@@ -30,45 +30,50 @@ export default function TransportPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadParking = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await transportApi.getParking({ city: parkCity, vehicleType, openOnly });
-      setParkingZones(data);
-      const map = {};
-      data.forEach((p) => {
-        map[p.code] = { availableSlots: p.availableSlots, open: p.open };
-      });
-      setParkingEdits(map);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadShuttles = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await transportApi.getShuttles({ city: shuttleCity, activeOnly });
-      setShuttles(data);
-      const map = {};
-      data.forEach((s) => {
-        map[s.code] = { frequencyMins: s.frequencyMins, active: s.active };
-      });
-      setShuttleEdits(map);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    if (tab === 'parking') loadParking();
-    if (tab === 'shuttles') loadShuttles();
+    let active = true;
+    if (tab === 'parking') {
+      transportApi
+        .getParking({ city: parkCity, vehicleType, openOnly })
+        .then((data) => {
+          if (!active) return;
+          setParkingZones(data);
+          const map = {};
+          data.forEach((p) => {
+            map[p.code] = { availableSlots: p.availableSlots, open: p.open };
+          });
+          setParkingEdits(map);
+          setError('');
+        })
+        .catch((err) => {
+          if (active) setError(err.message);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    } else if (tab === 'shuttles') {
+      transportApi
+        .getShuttles({ city: shuttleCity, activeOnly })
+        .then((data) => {
+          if (!active) return;
+          setShuttles(data);
+          const map = {};
+          data.forEach((s) => {
+            map[s.code] = { frequencyMins: s.frequencyMins, active: s.active };
+          });
+          setShuttleEdits(map);
+          setError('');
+        })
+        .catch((err) => {
+          if (active) setError(err.message);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }
+    return () => {
+      active = false;
+    };
   }, [tab, parkCity, vehicleType, openOnly, shuttleCity, activeOnly]);
 
   const handleParkingSave = async (code) => {

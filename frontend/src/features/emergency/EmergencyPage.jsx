@@ -23,8 +23,10 @@ export default function EmergencyPage() {
 
   // SOS Submit + Track State
   const [ghats, setGhats] = useState([]);
-  const [reporterName, setReporterName] = useState('');
-  const [reporterPhone, setReporterPhone] = useState('');
+  const [reporterName, setReporterName] = useState(null);
+  const [reporterPhone, setReporterPhone] = useState(null);
+  const effectiveReporterName = reporterName ?? user?.fullName ?? '';
+  const effectiveReporterPhone = reporterPhone ?? user?.mobileNumber ?? '';
   const [city, setCity] = useState('NASHIK');
   const [ghatCode, setGhatCode] = useState('');
   const [locationDetails, setLocationDetails] = useState('');
@@ -58,66 +60,77 @@ export default function EmergencyPage() {
   }, []);
 
   useEffect(() => {
-    if (user) {
-      setReporterName((prev) => prev || user.fullName || '');
-      setReporterPhone((prev) => prev || user.mobileNumber || '');
-      medicalApi.getMySos().then(setMySosList).catch(() => {});
-    } else {
-      setMySosList([]);
+    let active = true;
+    if (!user) {
+      return () => {
+        active = false;
+      };
     }
+    medicalApi
+      .getMySos()
+      .then((list) => {
+        if (active) setMySosList(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [user]);
 
-  const loadCamps = async () => {
-    setCampsLoading(true);
-    setCampsError('');
-    try {
-      const data = await medicalApi.getCamps({ city: campCity, campType, openOnly: campOpenOnly });
-      setCamps(data);
-      const map = {};
-      data.forEach((c) => {
-        map[c.code] = {
-          availableBeds: c.availableBeds,
-          ambulancesAvailable: c.ambulancesAvailable,
-          open: c.open
-        };
-      });
-      setCampEdits(map);
-    } catch (err) {
-      setCampsError(err.message);
-    } finally {
-      setCampsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    if (activeTab === 'camps') {
-      loadCamps();
-    }
+    if (activeTab !== 'camps') return;
+    let active = true;
+    medicalApi
+      .getCamps({ city: campCity, campType, openOnly: campOpenOnly })
+      .then((data) => {
+        if (!active) return;
+        setCamps(data);
+        const map = {};
+        data.forEach((c) => {
+          map[c.code] = {
+            availableBeds: c.availableBeds,
+            ambulancesAvailable: c.ambulancesAvailable,
+            open: c.open
+          };
+        });
+        setCampEdits(map);
+        setCampsError('');
+      })
+      .catch((err) => {
+        if (active) setCampsError(err.message);
+      })
+      .finally(() => {
+        if (active) setCampsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [activeTab, campCity, campType, campOpenOnly]);
 
-  const loadStaffSos = async () => {
-    if (!canManageSos) return;
-    try {
-      const data = await medicalApi.getStaffSos({ status: staffFilterStatus });
-      setStaffSosList(data);
-      const map = {};
-      data.forEach((s) => {
-        map[s.ticketCode] = {
-          status: s.status,
-          assignedUnit: s.assignedUnit || '',
-          resolutionNotes: s.resolutionNotes || ''
-        };
-      });
-      setStaffSosEdits(map);
-    } catch (err) {
-      setSosError(err.message);
-    }
-  };
-
   useEffect(() => {
-    if (activeTab === 'dispatch' && canManageSos) {
-      loadStaffSos();
-    }
+    if (activeTab !== 'dispatch' || !canManageSos) return;
+    let active = true;
+    medicalApi
+      .getStaffSos({ status: staffFilterStatus })
+      .then((data) => {
+        if (!active) return;
+        setStaffSosList(data);
+        const map = {};
+        data.forEach((s) => {
+          map[s.ticketCode] = {
+            status: s.status,
+            assignedUnit: s.assignedUnit || '',
+            resolutionNotes: s.resolutionNotes || ''
+          };
+        });
+        setStaffSosEdits(map);
+      })
+      .catch((err) => {
+        if (active) setSosError(err.message);
+      });
+    return () => {
+      active = false;
+    };
   }, [activeTab, staffFilterStatus, canManageSos]);
 
   const handleSubmitSos = async (e) => {
@@ -127,8 +140,8 @@ export default function EmergencyPage() {
     setCreatedSos(null);
     try {
       const created = await medicalApi.submitSos({
-        reporterName,
-        reporterPhone,
+        reporterName: effectiveReporterName,
+        reporterPhone: effectiveReporterPhone,
         city,
         ghatCode: ghatCode || null,
         locationDetails,
@@ -241,7 +254,7 @@ export default function EmergencyPage() {
                       id="sos-name"
                       type="text"
                       required
-                      value={reporterName}
+                      value={effectiveReporterName}
                       onChange={(e) => setReporterName(e.target.value)}
                     />
                   </div>
@@ -252,7 +265,7 @@ export default function EmergencyPage() {
                       type="tel"
                       required
                       pattern="[0-9]{10,15}"
-                      value={reporterPhone}
+                      value={effectiveReporterPhone}
                       onChange={(e) => setReporterPhone(e.target.value)}
                     />
                   </div>

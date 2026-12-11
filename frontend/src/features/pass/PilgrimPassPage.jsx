@@ -26,44 +26,48 @@ export default function PilgrimPassPage() {
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [emergencyContactName, setEmergencyContactName] = useState('');
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
-  const [members, setMembers] = useState([emptyMember()]);
+  const [members, setMembers] = useState(null);
+  const effectiveMembers =
+    members ?? [{ fullName: user?.fullName || '', age: '', gender: 'MALE', idProofLast4: '' }];
 
   useEffect(() => {
     publicApi.getGhats().then(setGhats).catch(() => {});
   }, []);
 
-  const loadMyPasses = async () => {
-    setLoadingPasses(true);
-    try {
-      const data = await passApi.getMyPasses();
-      setPasses(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoadingPasses(false);
-    }
-  };
-
   useEffect(() => {
-    if (user) {
-      setMembers([{ fullName: user.fullName, age: '', gender: 'MALE', idProofLast4: '' }]);
-      loadMyPasses();
-    }
+    if (!user) return;
+    let active = true;
+    passApi
+      .getMyPasses()
+      .then((data) => {
+        if (active) setPasses(data);
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoadingPasses(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [user]);
 
   const updateMember = (idx, field, value) => {
-    setMembers((prev) => prev.map((m, i) => (i === idx ? { ...m, [field]: value } : m)));
+    setMembers((prev) =>
+      (prev ?? effectiveMembers).map((m, i) => (i === idx ? { ...m, [field]: value } : m))
+    );
   };
 
   const addMember = () => {
-    if (members.length < 50) {
-      setMembers((prev) => [...prev, emptyMember()]);
+    if (effectiveMembers.length < 50) {
+      setMembers((prev) => [...(prev ?? effectiveMembers), emptyMember()]);
     }
   };
 
   const removeMember = (idx) => {
-    if (members.length > 1) {
-      setMembers((prev) => prev.filter((_, i) => i !== idx));
+    if (effectiveMembers.length > 1) {
+      setMembers((prev) => (prev ?? effectiveMembers).filter((_, i) => i !== idx));
     }
   };
 
@@ -81,7 +85,7 @@ export default function PilgrimPassPage() {
         vehicleNumber: vehicleNumber.trim() || null,
         emergencyContactName,
         emergencyContactPhone,
-        members: members.map((m) => ({
+        members: effectiveMembers.map((m) => ({
           fullName: m.fullName,
           age: Number(m.age),
           gender: m.gender,
@@ -233,7 +237,7 @@ export default function PilgrimPassPage() {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <h3 style={{ margin: 0, color: 'var(--maroon)' }}>
-                {t.groupMembersTitle} ({members.length})
+                {t.groupMembersTitle} ({effectiveMembers.length})
               </h3>
               <button type="button" className="btn btn-secondary" onClick={addMember}>
                 {t.addMember}
@@ -241,7 +245,7 @@ export default function PilgrimPassPage() {
             </div>
 
             <div style={{ display: 'grid', gap: 10 }}>
-              {members.map((member, idx) => (
+              {effectiveMembers.map((member, idx) => (
                 <div key={idx} className="member-row">
                   <div className="form-field">
                     <label>{t.memberName}</label>
@@ -287,7 +291,7 @@ export default function PilgrimPassPage() {
                   <button
                     type="button"
                     className="btn btn-danger"
-                    disabled={members.length === 1}
+                    disabled={effectiveMembers.length === 1}
                     onClick={() => removeMember(idx)}
                   >
                     {t.removeMember}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { medicalApi } from '../../services/apiClient';
 import { useAuth } from '../../hooks/useAuth';
 import { useLanguage } from '../../hooks/useLanguage';
@@ -36,24 +36,15 @@ export default function LostFoundPage() {
   const [age, setAge] = useState('');
   const [gender, setGender] = useState('MALE');
   const [description, setDescription] = useState('');
-  const [reporterName, setReporterName] = useState('');
-  const [reporterPhone, setReporterPhone] = useState('');
+  const [reporterName, setReporterName] = useState(null);
+  const [reporterPhone, setReporterPhone] = useState(null);
+  const effectiveReporterName = reporterName ?? user?.fullName ?? '';
+  const effectiveReporterPhone = reporterPhone ?? user?.mobileNumber ?? '';
   const [submitting, setSubmitting] = useState(false);
   const [submitMsg, setSubmitMsg] = useState('');
 
-  useEffect(() => {
-    if (user) {
-      setReporterName((prev) => prev || user.fullName || '');
-      setReporterPhone((prev) => prev || user.mobileNumber || '');
-    }
-  }, [user]);
-
-  const loadCases = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const fetcher = canManageCases ? medicalApi.getLostFoundStaff : medicalApi.getLostFoundPublic;
-      const data = await fetcher({ city, reportType, status, q });
+  const applyCasesData = useCallback(
+    (data) => {
       setCases(data);
       if (canManageCases) {
         const map = {};
@@ -62,16 +53,43 @@ export default function LostFoundPage() {
         });
         setStaffEdits(map);
       }
+    },
+    [canManageCases]
+  );
+
+  const loadCases = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const fetcher = canManageCases ? medicalApi.getLostFoundStaff : medicalApi.getLostFoundPublic;
+      const data = await fetcher({ city, reportType, status, q });
+      applyCasesData(data);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  };
+  }, [canManageCases, city, reportType, status, q, applyCasesData]);
 
   useEffect(() => {
-    loadCases();
-  }, [city, reportType, status, canManageCases]);
+    let active = true;
+    const fetcher = canManageCases ? medicalApi.getLostFoundStaff : medicalApi.getLostFoundPublic;
+    fetcher({ city, reportType, status })
+      .then((data) => {
+        if (!active) return;
+        applyCasesData(data);
+        setError('');
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [city, reportType, status, canManageCases, applyCasesData]);
 
   const isPersonReport = formType === 'MISSING_PERSON' || formType === 'FOUND_PERSON';
 
@@ -89,8 +107,8 @@ export default function LostFoundPage() {
         age: isPersonReport && age !== '' ? Number(age) : null,
         gender: isPersonReport ? gender : null,
         description,
-        reporterName,
-        reporterPhone
+        reporterName: effectiveReporterName,
+        reporterPhone: effectiveReporterPhone
       });
       setSubmitMsg(created.caseCode);
       setSubjectName('');
@@ -201,7 +219,7 @@ export default function LostFoundPage() {
                   id="lf-rname"
                   type="text"
                   required
-                  value={reporterName}
+                  value={effectiveReporterName}
                   onChange={(e) => setReporterName(e.target.value)}
                 />
               </div>
@@ -213,7 +231,7 @@ export default function LostFoundPage() {
                   type="tel"
                   required
                   pattern="[0-9]{10,15}"
-                  value={reporterPhone}
+                  value={effectiveReporterPhone}
                   onChange={(e) => setReporterPhone(e.target.value)}
                 />
               </div>

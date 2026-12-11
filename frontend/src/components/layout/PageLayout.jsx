@@ -1,12 +1,14 @@
-import Navbar from '../common/Navbar';
+import BottomTabBar from '../common/BottomTabBar';
 import Footer from '../common/Footer';
+import Navbar from '../common/Navbar';
 
 export default function PageLayout({ children }) {
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="app-shell">
       <Navbar />
-      <main style={{ flex: 1 }}>{children}</main>
+      <main className="app-main">{children}</main>
       <Footer />
+      <BottomTabBar />
     </div>
   );
 }
