@@ -89,12 +89,12 @@ export default function HomePage() {
   }, [location.hash]);
 
   const serviceTiles = [
-    { to: '/ghats', label: t.navGhatsFull, icon: <MapPinIcon size={20} />, tone: 'saffron' },
-    { to: '/schedule', label: t.navScheduleFull, icon: <CalendarIcon size={20} />, tone: 'saffron' },
-    { to: '/transport', label: t.navTransport, icon: <BusIcon size={20} />, tone: 'saffron' },
-    { to: '/stays', label: t.navStays, icon: <BedIcon size={20} />, tone: 'saffron' },
-    { to: '/lost-found', label: t.navLostFound, icon: <SearchIcon size={20} />, tone: 'saffron' },
-    { to: '/pass', label: t.navPass, icon: <UsersIcon size={20} />, tone: 'saffron' }
+    { to: '/ghats', label: t.navGhatsFull, icon: <MapPinIcon size={20} /> },
+    { to: '/schedule', label: t.navScheduleFull, icon: <CalendarIcon size={20} /> },
+    { to: '/transport', label: t.navTransport, icon: <BusIcon size={20} /> },
+    { to: '/stays', label: t.navStays, icon: <BedIcon size={20} /> },
+    { to: '/lost-found', label: t.navLostFound, icon: <SearchIcon size={20} /> },
+    { to: '/pass', label: t.navPass, icon: <UsersIcon size={20} /> }
   ];
 
   const ghatStatCards = [
@@ -107,7 +107,8 @@ export default function HomePage() {
   const showSkeleton = loading && !summary;
 
   return (
-    <div className="home-page">
+    <>
+      {/* Shared Hero (Styled for mobile on <1024px and original desktop on >=1024px) */}
       <section className="hero">
         <div className="container hero__grid">
           <div className="hero__content">
@@ -140,11 +141,105 @@ export default function HomePage() {
                 <span>{t.mins}</span>
               </div>
             </div>
+            <div className="card__meta desktop-only" style={{ color: '#fff3e4', marginTop: 12 }}>
+              {t.nashik} &amp; {t.trimbakeshwar}
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="container home-sections">
+      {/* ==================== ORIGINAL DESKTOP HOME (>=1024px) ==================== */}
+      <div className="desktop-only">
+        <section className="container">
+          <div className="stats-grid">
+            <div className="stat-card">
+              <div className="stat-card__value">{summary ? summary.totalGhats : '—'}</div>
+              <div className="stat-card__label">{t.statTotalGhats}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-card__value">{summary ? summary.openGhats : '—'}</div>
+              <div className="stat-card__label">{t.statOpenGhats}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-card__value">{summary ? summary.nashikGhats : '—'}</div>
+              <div className="stat-card__label">{t.statNashik}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-card__value">{summary ? summary.trimbakeshwarGhats : '—'}</div>
+              <div className="stat-card__label">{t.statTrimbak}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-card__value">{summary ? summary.highCrowdGhats : '—'}</div>
+              <div className="stat-card__label">{t.statHighCrowd}</div>
+            </div>
+          </div>
+        </section>
+
+        <section className="page-section">
+          <div className="container">
+            <div className="section-header">
+              <h2>{t.advisoriesTitle}</h2>
+              <p>{t.advisoriesDesc}</p>
+            </div>
+
+            {loading && <div className="state-box">{t.loading}</div>}
+            {!loading && error && (
+              <div className="state-box">
+                <p>{error}</p>
+                <button type="button" className="btn btn-saffron" onClick={loadData}>
+                  {t.retry}
+                </button>
+              </div>
+            )}
+            {!loading && !error && advisories.length === 0 && (
+              <div className="state-box">
+                <p>{t.advisoriesEmptyTitle}</p>
+                <button type="button" className="btn btn-saffron" onClick={loadData}>
+                  {t.refreshBtn}
+                </button>
+              </div>
+            )}
+            {!loading && !error && advisories.length > 0 && (
+              <div className="advisory-list">
+                {advisories.map((adv) => (
+                  <article key={adv.id} className={`advisory-item ${adv.severity.toLowerCase()}`}>
+                    <div className="card__top">
+                      <strong>{pickLocalized(adv.title, lang)}</strong>
+                      <span className="badge badge-city">
+                        {adv.city} • {adv.category}
+                      </span>
+                    </div>
+                    <p className="advisory-item__body">{pickLocalized(adv.message, lang)}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="page-section" style={{ paddingTop: 0 }}>
+          <div className="container">
+            <div className="section-header">
+              <h2>{t.citiesTitle}</h2>
+            </div>
+            <div className="cards-grid">
+              <div className="card">
+                <span className="badge badge-city" style={{ alignSelf: 'flex-start' }}>{t.nashik}</span>
+                <h3 className="card__title">{t.nashikCardTitle}</h3>
+                <p className="card__meta">{t.nashikCardDesc}</p>
+              </div>
+              <div className="card">
+                <span className="badge badge-shahi" style={{ alignSelf: 'flex-start' }}>{t.trimbakeshwar}</span>
+                <h3 className="card__title">{t.trimbakCardTitle}</h3>
+                <p className="card__meta">{t.trimbakCardDesc}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* ==================== MOBILE REDESIGN HOME (<1024px) ==================== */}
+      <div className="container home-sections mobile-only">
         <section className="home-block" aria-label={t.navEmergency}>
           <Link to="/emergency" className="sos-banner">
             <span className="sos-banner__icon" aria-hidden="true">
@@ -169,7 +264,7 @@ export default function HomePage() {
           <div className="services-grid">
             {serviceTiles.map((tile) => (
               <Link key={tile.to} to={tile.to} className="service-tile">
-                <span className={`service-tile__icon tone-${tile.tone}`} aria-hidden="true">
+                <span className="service-tile__icon" aria-hidden="true">
                   {tile.icon}
                 </span>
                 <span className="service-tile__label">{tile.label}</span>
@@ -216,9 +311,9 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="home-block" aria-labelledby="advisories-heading">
+        <section className="home-block" aria-labelledby="advisories-heading-mobile">
           <div className="section-header">
-            <h2 id="advisories-heading">{t.advisoriesTitle}</h2>
+            <h2 id="advisories-heading-mobile">{t.advisoriesTitle}</h2>
             <p>{t.advisoriesDesc}</p>
           </div>
 
@@ -278,9 +373,9 @@ export default function HomePage() {
           )}
         </section>
 
-        <section className="home-block" aria-labelledby="kshetras-heading">
+        <section className="home-block" aria-labelledby="kshetras-heading-mobile">
           <div className="section-header">
-            <h2 id="kshetras-heading">{t.citiesTitle}</h2>
+            <h2 id="kshetras-heading-mobile">{t.citiesTitle}</h2>
             <p>{t.citiesDesc}</p>
           </div>
 
@@ -309,6 +404,6 @@ export default function HomePage() {
           </div>
         </section>
       </div>
-    </div>
+    </>
   );
 }

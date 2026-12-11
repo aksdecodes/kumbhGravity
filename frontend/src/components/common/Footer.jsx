@@ -5,7 +5,8 @@ export default function Footer() {
 
   return (
     <footer className="site-footer">
-      <div className="container footer-stack">
+      {/* Mobile Footer (<1024px) */}
+      <div className="container footer-stack mobile-only">
         <div className="footer-about">
           <h3>{t.brandTitle}</h3>
           <p>{t.footerAbout}</p>
@@ -30,6 +31,23 @@ export default function Footer() {
         </div>
 
         <p className="footer-legal">© 2027 {t.brandTitle} • English · मराठी · हिन्दी</p>
+      </div>
+
+      {/* Original Desktop Footer (>=1024px) */}
+      <div className="container footer-grid desktop-only">
+        <div>
+          <h4>{t.brandTitle}</h4>
+          <p>{t.footerAbout}</p>
+        </div>
+        <div>
+          <h4>{t.emergencyHelpline}</h4>
+          <p>{t.controlRoom}: 1927</p>
+          <p>{t.police}: 112 • {t.medical}: 108</p>
+        </div>
+        <div>
+          <h4>{t.roadmapTitle}</h4>
+          <p>{t.roadmapDesc}</p>
+        </div>
       </div>
     </footer>
   );
